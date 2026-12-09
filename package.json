@@ -1,0 +1,13 @@
+{
+  "name": "unilibs-go-tasks",
+  "private": true,
+  "type": "module",
+  "description": "unilibs-go 任务入口（纯 npm scripts 注册表：零依赖、无构建、无 node_modules；实现在 scripts/*.ts，node ≥22.18 原生执行 .ts）。用法：npm run <场景> -- [参数…]",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "gate": "node scripts/gate.ts",
+    "tag": "node scripts/release.ts"
+  }
+}

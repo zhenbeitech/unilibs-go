@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "description": "RSQL 子集一致性语料（REST_API_STANDARD.md §四.2 可执行正本）。fields 定义白名单上下文（selector→kind+允许算子，wire 符号）；cases 断言 wire 层行为：accept/reject/unset。reject 仅锁错误类别，errorMessage 只在标准逐字文案（Invalid RSQL filter syntax / filter is too complex）时出现。护栏口径：长度 ≤4096、节点 ≤100、深度 ≤8——其中「节点」= 比较叶子数（AND/OR 组合节点不计入；三语言统一此口径）。通配口径：仅 ==*x* 全包裹（x 非空）contains 合法，x* / *x / *x*y / **（空芯）一律 syntax reject。正本变更视同标准变更，走 REST_API_STANDARD.md 修订记录；各语言仓以 vendor 副本接入，校验和登记于 REST_IMPLEMENTATION_MATRIX.md 台账。",
+  "fields": {
+    "status": {
+      "kind": "enum",
+      "ops": [
+        "==",
+        "!=",
+        "=in=",
+        "=out="
+      ]
+    },
+    "stage": {
+      "kind": "enum",
+      "ops": [
+        "==",
+        "=in="
+      ]
+    },
+    "name": {
+      "kind": "string",
+      "ops": [
+        "==",
+        "!="
+      ]
+    },
+    "price": {
+      "kind": "number",
+      "ops": [
+        "==",
+        "!=",
+        "=gt=",
+        "=ge=",
+        "=lt=",
+        "=le="
+      ]
+    },
+    "created_at": {
+      "kind": "time",
+      "ops": [
+        "==",
+        "!=",
+        "=gt=",
+        "=ge=",
+        "=lt=",
+        "=le="
+      ]
+    },
+    "enabled": {
+      "kind": "bool",
+      "ops": [
+        "==",
+        "!="
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "eq-enum",
+      "input": "status==active",
+      "expect": "accept"
+    },
+    {
+      "name": "ne-enum",
+      "input": "status!=active",
+      "expect": "accept"
+    },
+    {
+      "name": "in-enum",
+      "input": "stage=in=(FOLLOWING,LATENT)",
+      "expect": "accept"
+    },
+    {
+      "name": "out-enum",
+      "input": "status=out=(active,deleted)",
+      "expect": "accept"
+    },
+    {
+      "name": "eq-number",
+      "input": "price==100",
+      "expect": "accept"
+    },
+    {
+      "name": "gt-number",
+      "input": "price=gt=100",
+      "expect": "accept"
+    },
+    {
+      "name": "ge-number",
+      "input": "price=ge=100",
+      "expect": "accept"
+    },
+    {
+      "name": "lt-number",
+      "input": "price=lt=500",
+      "expect": "accept"
+    },
+    {
+      "name": "le-number",
+      "input": "price=le=500",
+      "expect": "accept"
+    },
+    {
+      "name": "eq-string",
+      "input": "name==alice",
+      "expect": "accept"
+    },
+    {
+      "name": "ne-string",
+      "input": "name!=alice",
+      "expect": "accept"
+    },
+    {
+      "name": "quoted-string",
+      "input": "name=='ab'",
+      "expect": "accept"
+    },
+    {
+      "name": "contains",
+      "input": "name==*li*",
+      "expect": "accept"
+    },
+    {
+      "name": "eq-bool",
+      "input": "enabled==true",
+      "expect": "accept"
+    },
+    {
+      "name": "and-two",
+      "input": "name==alice;status==active",
+      "expect": "accept"
+    },
+    {
+      "name": "and-three",
+      "input": "name==a;status==b;price=lt=10",
+      "expect": "accept"
+    },
+    {
+      "name": "or-same-field",
+      "input": "status==active,status==deleted",
+      "expect": "accept"
+    },
+    {
+      "name": "or-grouped-mixed",
+      "input": "name==alice;(status==active,status==deleted)",
+      "expect": "accept"
+    },
+    {
+      "name": "parens-group-and",
+      "input": "(name==alice;status==active),stage==FOLLOWING",
+      "expect": "accept"
+    },
+    {
+      "name": "time-eq",
+      "input": "created_at==2026-08-01T00:00:00",
+      "expect": "accept"
+    },
+    {
+      "name": "time-ge",
+      "input": "created_at=ge=2026-08-01T00:00:00",
+      "expect": "accept"
+    },
+    {
+      "name": "time-range-pair",
+      "input": "created_at=ge=2026-08-01T00:00:00;created_at=lt=2026-09-01T00:00:00",
+      "expect": "accept"
+    },
+    {
+      "name": "unset-empty",
+      "input": "",
+      "expect": "unset"
+    },
+    {
+      "name": "unset-blank",
+      "input": "   ",
+      "expect": "unset"
+    },
+    {
+      "name": "nodes-100-exact",
+      "input": "name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a",
+      "expect": "accept"
+    },
+    {
+      "name": "depth-8-exact",
+      "input": "((((((((name==a;status==b))))))))",
+      "expect": "accept"
+    },
+    {
+      "name": "length-4096-exact",
+      "input": "name==xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expect": "accept"
+    },
+    {
+      "name": "missing-value",
+      "input": "name==",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "missing-selector",
+      "input": "==active",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "single-equals",
+      "input": "name=active",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "unterminated-in-list",
+      "input": "stage=in=(FOLLOWING",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "unbalanced-open",
+      "input": "(name==alice",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "unbalanced-close",
+      "input": "name==alice)",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "bare-garbage",
+      "input": "frob",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "wildcard-prefix",
+      "input": "name==li*",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "wildcard-suffix",
+      "input": "name==*li",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "wildcard-infix",
+      "input": "name==*l*i*",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "wildcard-empty-core",
+      "input": "name==**",
+      "expect": "reject",
+      "errorCategory": "syntax",
+      "errorMessage": "Invalid RSQL filter syntax"
+    },
+    {
+      "name": "depth-9-exceeded",
+      "input": "(((((((((name==a;status==b)))))))))",
+      "expect": "reject",
+      "errorCategory": "complexity",
+      "errorMessage": "filter is too complex"
+    },
+    {
+      "name": "length-4097-exceeded",
+      "input": "name==xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "expect": "reject",
+      "errorCategory": "complexity",
+      "errorMessage": "filter is too complex"
+    },
+    {
+      "name": "nodes-101-exceeded",
+      "input": "name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a;name==a",
+      "expect": "reject",
+      "errorCategory": "complexity",
+      "errorMessage": "filter is too complex"
+    },
+    {
+      "name": "unknown-selector",
+      "input": "foo==a",
+      "expect": "reject",
+      "errorCategory": "whitelist"
+    },
+    {
+      "name": "range-op-on-enum",
+      "input": "status=gt=active",
+      "expect": "reject",
+      "errorCategory": "whitelist"
+    },
+    {
+      "name": "out-on-stage",
+      "input": "stage=out=(FOLLOWING)",
+      "expect": "reject",
+      "errorCategory": "whitelist"
+    },
+    {
+      "name": "range-op-on-string",
+      "input": "name=ge=abc",
+      "expect": "reject",
+      "errorCategory": "whitelist"
+    },
+    {
+      "name": "contains-on-number",
+      "input": "price==*10*",
+      "expect": "reject",
+      "errorCategory": "whitelist"
+    },
+    {
+      "name": "bad-number",
+      "input": "price=gt=abc",
+      "expect": "reject",
+      "errorCategory": "valueFormat"
+    },
+    {
+      "name": "bad-time",
+      "input": "created_at=ge=not-a-time",
+      "expect": "reject",
+      "errorCategory": "valueFormat"
+    },
+    {
+      "name": "bad-bool",
+      "input": "enabled==maybe",
+      "expect": "reject",
+      "errorCategory": "valueFormat"
+    }
+  ]
+}
